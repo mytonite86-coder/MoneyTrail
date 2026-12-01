@@ -1,7 +1,6 @@
 // Data Model
 let transactions = [];
 let currentFilter = 'all';
-let isPremium = false;
 
 // DOM Elements
 const descInput = document.getElementById('desc');
@@ -14,9 +13,6 @@ const totalBalanceSpan = document.getElementById('totalBalance');
 const netAmountSpan = document.getElementById('netAmount');
 const fabBtn = document.getElementById('fabBtn');
 const exportBtn = document.getElementById('exportBtn');
-const premiumModal = document.getElementById('premiumModal');
-const purchaseBtn = document.getElementById('purchaseBtn');
-const closeModalBtn = document.getElementById('closeModalBtn');
 const topAdContainer = document.getElementById('topAdContainer');
 const bottomAdContainer = document.getElementById('bottomAdContainer');
 const premiumBadge = document.getElementById('premiumBadge');
@@ -28,26 +24,16 @@ function loadTransactions() {
     transactions = JSON.parse(saved);
   }
   
-  const premiumStatus = localStorage.getItem('moneytrail_premium');
-  if (premiumStatus === 'true') {
-    isPremium = true;
-    updatePremiumUI();
+  if (localStorage.getItem('moneytrail_premium') === 'true') {
+    topAdContainer.style.display = 'none';
+    bottomAdContainer.style.display = 'none';
+    premiumBadge.classList.remove('hidden');
   }
 }
 
 // Save to localStorage
 function saveTransactions() {
   localStorage.setItem('moneytrail_transactions', JSON.stringify(transactions));
-}
-
-// Update Premium UI
-function updatePremiumUI() {
-  if (isPremium) {
-    topAdContainer.style.display = 'none';
-    bottomAdContainer.style.display = 'none';
-    premiumBadge.classList.remove('hidden');
-    exportBtn.style.display = 'inline-flex';
-  }
 }
 
 // Add transaction
@@ -114,7 +100,7 @@ function exportToCSV() {
   });
   transactions.reverse();
 
-  let csv = rows.map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
+  const csv = rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
   const blob = new Blob([csv], { type: 'text/csv' });
   const url = window.URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -140,7 +126,7 @@ function render() {
     .map(t => `
       <div class="fade-in bg-gray-800 p-3 rounded-lg border border-gray-700 flex justify-between items-center">
         <div class="flex-1">
-          <p class="text-gray-200 text-sm font-medium">${t.desc}</p>
+          <p class="text-gray-200 text-sm font-medium" data-transaction-description></p>
           <p class="text-gray-500 text-xs">${t.date}</p>
         </div>
         <div class="flex items-center gap-2">
@@ -152,6 +138,10 @@ function render() {
       </div>
     `)
     .join('');
+
+  transactionList.querySelectorAll('[data-transaction-description]').forEach((element, index) => {
+    element.textContent = filtered[index].desc;
+  });
 }
 
 // Filter button handlers
@@ -166,30 +156,10 @@ filterButtons.forEach(btn => {
   });
 });
 
-// Premium Modal
-purchaseBtn.addEventListener('click', () => {
-  // Simulates purchase (in real app, use Google Play Billing or App Store)
-  isPremium = true;
-  localStorage.setItem('moneytrail_premium', 'true');
-  premiumModal.classList.add('hidden');
-  updatePremiumUI();
-  alert('🎉 Premium activated! Ads removed and export unlocked.');
-});
-
-closeModalBtn.addEventListener('click', () => {
-  premiumModal.classList.add('hidden');
-});
-
 // Event listeners
 addBtn.addEventListener('click', addTransaction);
 fabBtn.addEventListener('click', () => descInput.focus());
-exportBtn.addEventListener('click', () => {
-  if (!isPremium) {
-    premiumModal.classList.remove('hidden');
-  } else {
-    exportToCSV();
-  }
-});
+exportBtn.addEventListener('click', exportToCSV);
 
 descInput.addEventListener('keypress', (e) => {
   if (e.key === 'Enter') addTransaction();
